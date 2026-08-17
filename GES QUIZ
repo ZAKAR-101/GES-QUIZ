@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GES QUIZ - CBT Platform</title>
+    <!-- Include Paystack Script -->
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <style>
+        :root {
+            --primary-color: #1b4332;
+            --secondary-color: #2d6a4f;
+            --accent-color: #52b788;
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-color: #2b2d42;
+            --danger-color: #e63946;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+        }
+
+        .wallet-badge {
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .wallet-badge span {
+            color: #ffdda1;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+            width: 90%;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .instructions h2 {
+            color: var(--primary-color);
+            margin-top: 0;
+        }
+
+        .instructions ul {
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: #fff;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-color);
+        }
+
+        .btn-pay {
+            background-color: #219ebc;
+            margin-top: 1rem;
+        }
+
+        .btn-pay:hover {
+            background-color: #023047;
+        }
+
+        /* Quiz Interface */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .timer {
+            background-color: var(--danger-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+
+        .question-meta {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 2rem;
+        }
+
+        .options-list li {
+            margin-bottom: 0.75rem;
+        }
+
+        .options-list label {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: normal;
+            background-color: #fafafa;
+        }
+
+        .options-list label:hover {
+            background-color: #f0f7f4;
+            border-color: var(--accent-color);
+        }
+
+        .options-list input[type="radio"] {
+            margin-right: 1rem;
+            accent-color: var(--secondary-color);
+            transform: scale(1.2);
+        }
+
+        .quiz-footer {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn-nav {
+            background-color: #6c757d;
+            width: 48%;
+        }
+
+        .btn-submit {
+            background-color: var(--secondary-color);
+            width: 48%;
+        }
+
+        /* Paywall Screen */
+        .paywall-card {
+            text-align: center;
+        }
+
+        .paywall-card h2 {
+            color: var(--primary-color);
+        }
+
+        /* Results Screen */
+        .results-card {
+            text-align: center;
+        }
+
+        .results-card h2 {
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: conic-gradient(var(--secondary-color) 0deg, #e0e0e0 0deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 2rem auto;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .score-inner {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-inner span {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .score-inner small {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .stat-box {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .stat-box h4 {
+            margin: 0 0 0.5rem;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        .stat-box p {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        footer.site-footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+            background: #fff;
+            border-top: 1px solid #e9ecef;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>GES QUIZ</h1>
+        <div class="wallet-badge">
+            🪙 Points: <span id="user-points">0</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- SCREEN 1: SETUP (Free Trial Start) -->
+        <div id="setup-screen" class="screen active">
+            <div class="instructions">
+                <h2>Candidate Assessment Instructions</h2>
+                <ul>
+                    <li><strong>Free Preview:</strong> You will start with a trial of <strong>10 questions</strong>.</li>
+                    <li><strong>Full Access:</strong> After the first 10 questions, to unlock the remaining full 50 questions session, it requires <strong>40 Points</strong> (100 NGN).</li>
+                    <li><strong>Time Limit:</strong> Choose your timer profile below to begin.</li>
+                </ul>
+            </div>
+
+            <div class="form-group">
+                <label for="user-email">Candidate Email (for receipt & verification):</label>
+                <input type="email" id="user-email" placeholder="student@uniphport.edu.ng" value="">
+            </div>
+            
+            <div class="form-group">
+                <label for="time-select">Select Examination Duration:</label>
+                <select id="time-select">
+                    <option value="10">10 Minutes (Fast Track)</option>
+                    <option value="20" selected>20 Minutes (Standard)</option>
+                    <option value="30">30 Minutes (Relaxed)</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="startFreeTrial()">Start Free Trial (10 Questions)</button>
+        </div>
+
+        <!-- SCREEN 2: ACTIVE QUIZ -->
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <div>
+                    <span id="question-progress">Question 1 of 10</span>
+                </div>
+                <div class="timer" id="timer-display">Time Left: 20:00</div>
+            </div>
+
+            <div class="question-meta" id="question-topic">Module Theme</div>
+            <div class="question-text" id="question-title">Loading question...</div>
+
+            <ul class="options-list" id="options-container"></ul>
+
+            <div class="quiz-footer">
+                <button class="btn btn-nav" id="prev-btn" onclick="prevQuestion()" disabled>Previous</button>
+                <button class="btn btn-nav" id="next-btn" onclick="nextQuestion()">Next</button>
+            </div>
+            <div style="margin-top: 1rem;">
+                <button class="btn btn-submit" style="width: 100%; background-color: var(--danger-color);" onclick="confirmSubmit()">Submit Section</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: PAYWALL (Triggered after Q10) -->
+        <div id="paywall-screen" class="screen">
+            <div class="paywall-card">
+                <h2>Free Trial Completed!</h2>
+                <p>You have successfully completed your first 10 preview questions.</p>
+                <p>To unlock the remaining <strong>40 questions</strong> of this full CBT session, please purchase 40 study points for <strong>100 NGN</strong> via Paystack.</p>
+                <button class="btn btn-pay" onclick="payWithPaystackLive()">Buy 40 Points (100 NGN)</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: RESULTS -->
+        <div id="result-screen" class="screen">
+            <div class="results-card">
+                <h2>Assessment Completed</h2>
+                <p>Here is your official grade performance report:</p>
+                
+                <div class="score-circle" id="score-circle">
+                    <div class="score-inner">
+                        <span id="percentage-text">0%</span>
+                        <small>Percentage</small>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <h4>Score Over 100</h4>
+                        <p id="score-over-100">0 / 100</p>
+                    </div>
+                    <div class="stat-box">
+                        <h4>Correct Answers</h4>
+                        <p id="correct-count">0 / 10</p>
+                    </div>
+                    <div class="stat-box">
+                        <h4>Letter Grade</h4>
+                        <p id="letter-grade">F</p>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="location.reload()">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        &copy; 2026 GES CBT Systems. Powered by Paystack Secure Live Checkout.
+    </footer>
+
+    <script>
+        let userWalletPoints = 0;
+
+        function updateWalletDisplay() {
+            document.getElementById('user-points').textContent = userWalletPoints;
+        }
+
+        // Comprehensive Master Question Bank covering the syllabus
+        const masterQuestionBank = [
+            { topic: "Pre-Colonial Administration", q: "Which pre-colonial Nigerian administration utilized the pre-emirate 'Sarauta' system of governance?", options: ["Hausaland", "Igboland", "Yorubaland", "The Niger Delta"], answer: 0 },
+            { topic: "Pre-Colonial Administration", q: "The traditional political structure of traditional Igbo society is best described as:", options: ["Centralized monarchy", "Feudal aristocracy", "Acephalous / Decentralized democracy", "Military dictatorship"], answer: 2 },
+            { topic: "Pre-Colonial Administration", q: "In the pre-colonial Yoruba political setup, check and balances on the Alaafin were primarily exercised by the:", options: ["Oyo Mesi", "Ogboni fraternity", "Bashorun alone", "Are Ona Kakanfo"], answer: 0 },
+            { topic: "Culture and Arts", q: "Culture can be comprehensively defined as:", options: ["Only traditional dances", "The entire way of life of a people", "Political laws enacted by government", "Western education standards"], answer: 1 },
+            { topic: "Culture and Arts", q: "Terracotta sculptures are heavily associated with which ancient Nigerian civilization?", options: ["Nok culture", "Ife culture", "Benin bronze dynasty", "Igbo-Ukwu art"], answer: 0 },
+            { topic: "Colonial History", q: "The formal amalgamation of the Northern and Southern protectorates of Nigeria took place in what year?", options: ["1861", "1900", "1914", "1960"], answer: 2 },
+            { topic: "Colonial History", q: "Who served as the first Governor-General of the amalgamated Nigeria in 1914?", options: ["Sir Claude MacDonald", "Lord Lugard", "Sir Arthur Richards", "Sir John Macpherson"], answer: 1 },
+            { topic: "Nationalism", q: "Nigeria officially gained political independence from British colonial rule on:", options: ["October 1, 1960", "October 1, 1963", "May 29, 1999", "January 15, 1966"], answer: 0 },
+            { topic: "Nation Building", q: "The National Youth Service Corps (NYSC) scheme was established in 1973 primarily to promote:", options: ["Military conscription", "National unity and integration", "Agricultural export labor", "Industrial manufacturing"], answer: 1 },
+            { topic: "Social Values & Vices", q: "Which agency is principally tasked with combating financial crimes and corruption in Nigeria?", options: ["EFCC (Economic and Financial Crimes Commission)", "FRSC", "NEPA", "WAEC"], answer: 0 },
+            // Extra pool items to fill up to 50 questions when user unlocks full session
+            { topic: "Pre-Colonial Administration", q: "The 1804 Sokoto Jihad led by Usman dan Fodio resulted in the establishment of the:", options: ["Kanem-Bornu Empire", "Fulani Emirate System", "Oyo Empire", "Benin Kingdom"], answer: 1 },
+            { topic: "Culture and Arts", q: "The famous bronze casting masterpieces discovered in 1938 at Ita Yemoo belong to which cultural heritage?", options: ["Nok", "Ife", "Kano", "Oron"], answer: 1 },
+            { topic: "Colonial History", q: "The system of administration whereby Britain ruled through existing local traditional rulers is known as:", options: ["Assimilation policy", "Indirect Rule", "Direct governance", "Paternalism"], answer: 1 },
+            { topic: "Nationalism", q: "The National Council of Nigeria and the Cameroons (NCNC) was founded in which year?", options: ["1922", "1944", "1951", "1960"], answer: 1 },
+            { topic: "Nation Building", q: "The first military coup d'état in the history of independent Nigeria occurred on:", options: ["January 15, 1966", "July 29, 1975", "December 31, 1983", "August 27, 1985"], answer: 0 }
+        ];
+
+        let quizState = {
+            questions: [],
+            currentIndex: 0,
+            userAnswers: {},
+            timerInterval: null,
+            timeLeftSeconds: 0,
+            isFullSession: false
+        };
+
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                let j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startFreeTrial() {
+            let email = document.getElementById('user-email').value;
+            if(!email) {
+                alert("Please enter your email address to proceed with the trial.");
+                return;
+            }
+
+            const selectedMinutes = parseInt(document.getElementById('time-select').value);
+            quizState.timeLeftSeconds = selectedMinutes * 60;
+            quizState.isFullSession = false;
+            
+            // Slice exactly 10 questions for the free trial
+            let shuffledPool = shuffleArray(masterQuestionBank);
+            quizState.questions = shuffledPool.slice(0, 10);
+            quizState.currentIndex = 0;
+            quizState.userAnswers = {};
+
+            document.getElementById('setup-screen').classList.remove('active');
+            document.getElementById('quiz-screen').classList.add('active');
+
+            startTimer();
+            renderQuestion();
+        }
+
+        // Live Paystack Integration Function using your live key
+        function payWithPaystackLive() {
+            let email = document.getElementById('user-email').value;
+
+            let handler = PaystackPop.setup({
+                key: 'Pk_live_65117fee98c09490191fe7acd3b9b335dce6c52c', // Your live public key
+                email: email,
+                amount: 100 * 100, // Amount in kobo (100 NGN = 10000 kobo)
+                currency: 'NGN',
+                ref: ''+Math.floor((Math.random() * 1000000000) + 1),
+                channels: ['card', 'bank', 'transfer'],
+                callback: function(response){
+                    userWalletPoints += 40;
+                    updateWalletDisplay();
+                    alert("Payment successful! Reference: " + response.reference + "\n40 Points unlocked. Launching full 50-question session!");
+                    startFullSession();
+                },
+                onClose: function(){
+                    alert('Transaction window closed.');
+                }
+            });
+            handler.openIframe();
+        }
+
+        function startFullSession() {
+            quizState.isFullSession = true;
+            
+            // Expand pool to 50 questions
+            let basePool = [...masterQuestionBank];
+            while(basePool.length < 50) {
+                basePool = basePool.concat(masterQuestionBank);
+            }
+            quizState.questions = shuffleArray(basePool).slice(0, 50);
+            quizState.currentIndex = 0;
+            quizState.userAnswers = {};
+
+            document.getElementById('paywall-screen').classList.remove('active');
+            document.getElementById('quiz-screen').classList.add('active');
+            renderQuestion();
+        }
+
+        function startTimer() {
+            const timerDisplay = document.getElementById('timer-display');
+            quizState.timerInterval = setInterval(() => {
+                if (quizState.timeLeftSeconds <= 0) {
+                    clearInterval(quizState.timerInterval);
+                    submitQuiz();
+                    return;
+                }
+                quizState.timeLeftSeconds--;
+                let mins = Math.floor(quizState.timeLeftSeconds / 60);
+                let secs = quizState.timeLeftSeconds % 60;
+                timerDisplay.textContent = `Time Left: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            const q = quizState.questions[quizState.currentIndex];
+            let totalQCount = quizState.questions.length;
+            document.getElementById('question-progress').textContent = `Question ${quizState.currentIndex + 1} of ${totalQCount}`;
+            document.getElementById('question-topic').textContent = `Theme: ${q.topic}`;
+            document.getElementById('question-title').textContent = q.q;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                let checkedAttr = (quizState.userAnswers[quizState.currentIndex] === idx) ? 'checked' : '';
+                let li = document.createElement('li');
+                li.innerHTML = `
+                    <label>
+                        <input type="radio" name="option-group" value="${idx}" ${checkedAttr} onclick="saveAnswer(${quizState.currentIndex}, ${idx})">
+                        <span>${opt}</span>
+                    </label>
+                `;
+                container.appendChild(li);
+            });
+
+            document.getElementById('prev-btn').disabled = (quizState.currentIndex === 0);
+            document.getElementById('next-btn').textContent = (quizState.currentIndex === totalQCount - 1) ? 'Review' : 'Next';
+        }
+
+        function saveAnswer(qIndex, optionIndex) {
+            quizState.userAnswers[qIndex] = optionIndex;
+        }
+
+        function nextQuestion() {
+            if (quizState.currentIndex < quizState.questions.length - 1) {
+                quizState.currentIndex++;
+                renderQuestion();
+            } else {
+                // If user finished the trial 10 questions and hasn't paid yet, show paywall
+                if (!quizState.isFullSession && quizState.questions.length === 10) {
+                    document.getElementById('quiz-screen').classList.remove('active');
+                    document.getElementById('paywall-screen').classList.add('active');
+                } else {
+                    confirmSubmit();
+                }
+            }
+        }
+
+        function prevQuestion() {
+            if (quizState.currentIndex > 0) {
+                quizState.currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function confirmSubmit() {
+            if (confirm("Are you sure you want to submit your assessment?")) {
+                submitQuiz();
+            }
+        }
+
+        function submitQuiz() {
+            clearInterval(quizState.timerInterval);
+
+            let correctCount = 0;
+            quizState.questions.forEach((q, idx) => {
+                if (quizState.userAnswers[idx] === q.answer) {
+                    correctCount++;
+                }
+            });
+
+            let totalQuestions = quizState.questions.length;
+            let percentage = (correctCount / totalQuestions) * 100;
+            let scoreOver100 = Math.round(percentage);
+
+            let letter = 'F';
+            if (scoreOver100 >= 70) letter = 'A';
+            else if (scoreOver100 >= 60) letter = 'B';
+            else if (scoreOver100 >= 50) letter = 'C';
+            else if (scoreOver100 >= 45) letter = 'D';
+            else if (scoreOver100 >= 40) letter = 'E';
+
+            document.getElementById('percentage-text').textContent = `${scoreOver100}%`;
+            document.getElementById('score-over-100').textContent = `${scoreOver100} / 100`;
+            document.getElementById('correct-count').textContent = `${correctCount} / ${totalQuestions}`;
+            document.getElementById('letter-grade').textContent = letter;
+
+            let circleColor = scoreOver100 >= 50 ? '#2d6a4f' : '#e63946';
+            let degree = (scoreOver100 / 100) * 360;
+            document.getElementById('score-circle').style.background = `conic-gradient(${circleColor} ${degree}deg, #e0e0e0 ${degree}deg)`;
+
+            document.getElementById('quiz-screen').classList.remove('active');
+            document.getElementById('paywall-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+        }
+    </script>
+</body>
+</html>
